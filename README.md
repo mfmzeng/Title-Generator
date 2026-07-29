@@ -37,9 +37,19 @@ Sources are loaded and merged in `titleGenerator_updated.ipynb`:
 
 ## Evaluation (LLM-as-a-Judge)
 
-ROUGE/BLEU are a poor fit for creative titles, so evaluation uses an external instruction-tuned LLM via Hugging Face Inference (`JUDGE_MODEL`, default `Qwen/Qwen2.5-7B-Instruct`).
+ROUGE/BLEU are a poor fit for creative titles, so evaluation uses **NVIDIA NIM** (OpenAI-compatible API).
 
-Each title is scored **1–5** on **relevance**, **creativity**, and **grammar**; `overall` is their mean. Reference titles are scored as a baseline. A notebook widget supports **human overrides** before exporting CSV under `data/llm_judge/`.
+Configure models in [`config/llm.json`](config/llm.json):
+
+| Role | Model |
+|------|-------|
+| Query refinement + synthesis | `meta/llama-3.1-8b-instruct` |
+| Field extraction (default judge) | `nvidia/nemotron-3-nano-30b-a3b` |
+| Ambiguous rounds | `nvidia/nemotron-3-super-120b-a12b` |
+
+Set `NVIDIA_API_KEY` in `.env`. If the key is missing or `LLM_ENABLED=false`, judging falls back to **regex/rules** (no LLM).
+
+Each title is scored **1–5** on **relevance**, **creativity**, and **grammar**; `overall` is their mean. The judge must call the `record_title_quality` **tool** so arguments are valid JSON, then `jsonschema` re-validates locally. Reference titles are scored as a baseline. A notebook widget supports **human overrides** before exporting CSV under `data/llm_judge/`.
 
 ## Setup
 
@@ -50,7 +60,15 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-Create a `.env` file in the project root with `HF_TOKEN=your_huggingface_token` (dataset downloads + LLM judge). Optionally set `JUDGE_MODEL=...` to change the judge.
+Create a `.env` file in the project root:
+
+```
+HF_TOKEN=your_huggingface_token
+NVIDIA_API_KEY=your_nvidia_nim_key
+LLM_ENABLED=true
+```
+
+`HF_TOKEN` is used for dataset downloads. `NVIDIA_API_KEY` powers the LLM judge (from [build.nvidia.com](https://build.nvidia.com/)). Set `LLM_ENABLED=false` to force the regex/rules fallback.
 
 ## Usage
 
@@ -65,6 +83,7 @@ Open `titleGenerator_updated.ipynb` in Jupyter or VS Code/Cursor.
 | File | Purpose |
 |------|---------|
 | `titleGenerator_updated.ipynb` | Full pipeline + demo + LLM judge |
+| `config/llm.json` | NVIDIA NIM models / judge settings |
 | `t5-title-generator-final/` | Fine-tuned T5 checkpoint |
 | `requirements.txt` | Python dependencies |
 | `data/llm_judge/` | Judge score CSV/JSON (generated) |
