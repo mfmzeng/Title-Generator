@@ -19,6 +19,11 @@
     "max_tokens": 256,
     "use_tool": true,
     "tool_name": "record_title_quality",
-    "max_retries": 3
+    "max_retries": 3,
+    "use_genre_rag": true,
+    "genre_tools": [
+      "classify_chapter_genre",
+      "retrieve_judge_instructions"
+    ]
   }
 }

@@ -35,6 +35,20 @@ Sources are loaded and merged in `titleGenerator_updated.ipynb`:
 | [afoland/chapterized_PG](https://huggingface.co/datasets/afoland/chapterized_PG) | chapter text → chapter title |
 | [FareedKhan/1k_stories_100_genre](https://huggingface.co/datasets/FareedKhan/1k_stories_100_genre) | short story → title |
 
+## Genre classifier + instruction RAG
+
+A TF-IDF + LogisticRegression classifier maps chapter text to a coarse genre (`config/genres.json`).
+Those labels retrieve genre-specific title-judging instructions from
+`data/judge_instructions/instructions.jsonl` (embedding RAG via MiniLM, lexical fallback).
+
+```powershell
+.\.venv\Scripts\python.exe scripts\train_genre_classifier.py
+```
+
+The model is saved at `models/genre-classifier/genre_classifier.joblib`. The judge cell injects retrieved
+instructions into the NVIDIA NIM prompt; the same helpers are exposed as tools:
+`classify_chapter_genre` and `retrieve_judge_instructions`.
+
 ## Evaluation (LLM-as-a-Judge)
 
 ROUGE/BLEU are a poor fit for creative titles, so evaluation uses **NVIDIA NIM** (OpenAI-compatible API).
@@ -84,6 +98,10 @@ Open `titleGenerator_updated.ipynb` in Jupyter or VS Code/Cursor.
 |------|---------|
 | `titleGenerator_updated.ipynb` | Full pipeline + demo + LLM judge |
 | `config/llm.json` | NVIDIA NIM models / judge settings |
+| `config/genres.json` | Coarse genre taxonomy + fine→coarse map |
+| `genre_rag/` | Genre classifier + instruction RAG tools |
+| `data/judge_instructions/` | Genre-specific judging instruction corpus |
+| `models/genre-classifier/` | Trained genre classifier artifact |
 | `t5-title-generator-final/` | Fine-tuned T5 checkpoint |
 | `requirements.txt` | Python dependencies |
 | `data/llm_judge/` | Judge score CSV/JSON (generated) |

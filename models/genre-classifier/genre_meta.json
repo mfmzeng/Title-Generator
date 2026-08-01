@@ -1,0 +1,23 @@
+{
+  "labels": [
+    "fantasy",
+    "science_fiction",
+    "mystery_crime",
+    "thriller",
+    "horror",
+    "romance",
+    "historical",
+    "literary_drama",
+    "comedy_satire",
+    "adventure",
+    "war_western",
+    "speculative"
+  ],
+  "base_model": "sklearn_tfidf_logreg",
+  "metrics": {
+    "accuracy": 0.6133333333333333,
+    "macro_f1": 0.6371079213184476,
+    "train_size": 850,
+    "test_size": 150
+  }
+}
