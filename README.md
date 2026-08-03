@@ -37,17 +37,33 @@ Sources are loaded and merged in `titleGenerator_updated.ipynb`:
 
 ## Genre classifier + instruction RAG
 
-A TF-IDF + LogisticRegression classifier maps chapter text to a coarse genre (`config/genres.json`).
-Those labels retrieve genre-specific title-judging instructions from
-`data/judge_instructions/instructions.jsonl` (embedding RAG via MiniLM, lexical fallback).
+Trained on Mike Russell’s Kaggle dataset
+[10,000 Books and Their Genres (standardized)](https://www.kaggle.com/datasets/michaelrussell4/10000-books-and-their-genres-standardized):
+
+| Source | Role |
+|--------|------|
+| Project Gutenberg | Full public-domain book text |
+| Goodreads | Community genre labels (multi-label, noisy at chapter level) |
+| Kaggle packaging | Listed as CC0 — still document dual provenance for your course |
+
+Pipeline (`genre_rag/kaggle_books.py`):
+
+1. Filter toward fiction books  
+2. Strip Gutenberg boilerplate  
+3. Split into chapters / windows (chapters **inherit** book genres — noisy)  
+4. Map Goodreads tags → **all matching** coarse genres (`config/genres.json`) — multi-label  
+5. **Book-level** train/test split (no chapter leakage)  
+6. Train TF-IDF + One-vs-Rest multi-label classifier → `models/genre-classifier/`
+
+Metrics to watch: **micro/macro/samples F1** (subset accuracy is strict exact-set match and will look low).
 
 ```powershell
 .\.venv\Scripts\python.exe scripts\train_genre_classifier.py
 ```
 
-The model is saved at `models/genre-classifier/genre_classifier.joblib`. The judge cell injects retrieved
-instructions into the NVIDIA NIM prompt; the same helpers are exposed as tools:
-`classify_chapter_genre` and `retrieve_judge_instructions`.
+First run downloads the Kaggle dataset via `kagglehub` (~1.3GB archive). Prepared chapter JSONL is cached under `data/genre_chapters/` (gitignored).
+
+The judge **stacks** one title-evaluation prompt per predicted genre (plus a global baseline) in confidence order. Tools: `classify_chapter_genre` and `retrieve_judge_instructions`.
 
 ## Evaluation (LLM-as-a-Judge)
 
@@ -57,9 +73,9 @@ Configure models in [`config/llm.json`](config/llm.json):
 
 | Role | Model |
 |------|-------|
-| Query refinement + synthesis | `meta/llama-3.1-8b-instruct` |
-| Field extraction (default judge) | `nvidia/nemotron-3-nano-30b-a3b` |
-| Ambiguous rounds | `nvidia/nemotron-3-super-120b-a12b` |
+| Query refinement + synthesis + default judge | `meta/llama-3.1-8b-instruct` |
+| Field extraction (optional) | `nvidia/nemotron-3-nano-30b-a3b` |
+| Ambiguous rounds (optional) | `nvidia/nemotron-3-super-120b-a12b` |
 
 Set `NVIDIA_API_KEY` in `.env`. If the key is missing or `LLM_ENABLED=false`, judging falls back to **regex/rules** (no LLM).
 

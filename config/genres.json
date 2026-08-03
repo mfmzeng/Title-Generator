@@ -115,14 +115,23 @@
     "Evolutionary Fiction": "speculative"
   },
   "classifier": {
-    "base_model": "sklearn_tfidf_logreg",
+    "base_model": "sklearn_tfidf_ovr_multilabel_kaggle_books",
     "max_length": 256,
-    "output_dir": "models/genre-classifier"
+    "output_dir": "models/genre-classifier",
+    "source": "kaggle:michaelrussell4/10000-books-and-their-genres-standardized",
+    "max_books": null,
+    "max_chapters_per_book": 6,
+    "decision_threshold": 0.35,
+    "max_iter": 1000,
+    "multilabel": true
   },
   "rag": {
+    "mode": "stack_per_genre",
     "instructions_path": "data/judge_instructions/instructions.jsonl",
+    "include_baseline": true,
     "top_k": 3,
     "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
-    "index_dir": "models/judge-instruction-index"
+    "index_dir": "models/judge-instruction-index",
+    "notes": "Deterministic: one evaluation prompt per predicted genre stacked in confidence order, plus global baseline. top_k/embeddings unused for stacking."
   }
 }
