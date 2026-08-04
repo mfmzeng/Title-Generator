@@ -1,6 +1,7 @@
 venv/
 .env
-data/llm_judge/
+data/llm_judge/*
+!data/llm_judge/*.csv
 data/genre_chapters/
 data/seq2seq_train_hybrid.jsonl
 data/seq2seq_val_hybrid.jsonl
