@@ -1,0 +1,35 @@
+{
+  "labels": [
+    "fantasy",
+    "science_fiction",
+    "mystery_crime",
+    "thriller",
+    "horror",
+    "romance",
+    "historical",
+    "literary_drama",
+    "comedy_satire",
+    "adventure",
+    "war_western"
+  ],
+  "base_model": "sklearn_tfidf_ovr_multilabel_kaggle_books",
+  "multilabel": true,
+  "threshold": 0.35,
+  "metrics": {
+    "subset_accuracy": 0.021303258145363407,
+    "micro_f1": 0.3940740740740741,
+    "macro_f1": 0.3469749555896375,
+    "samples_f1": 0.3878912788687225,
+    "threshold": 0.35,
+    "train_size": 23553,
+    "test_size": 3990,
+    "train_books": 7498,
+    "test_books": 1323,
+    "avg_labels_train": 1.761134462701142,
+    "avg_labels_test": 1.8385964912280701,
+    "source": "kaggle:michaelrussell4/10000-books-and-their-genres-standardized",
+    "label_notes": "Multi-label: chapters inherit all mapped book-level Goodreads genres (noisy). Texts from Project Gutenberg; genres from Goodreads; Kaggle packaging claims CC0.",
+    "prepared_dir": "C:\\Users\\joe\\Desktop\\Title-Generator\\data\\genre_chapters",
+    "multilabel": true
+  }
+}

@@ -2,7 +2,7 @@
 
 **Michael Zeng, Andrew Wang, Lakshana Kathirkamaranjan, Peri Gandhi**
 
-Supervised BERT Encoder–Decoder (seq2seq) system that suggests creative chapter titles from narrative text.
+Supervised **T5-Small** seq2seq system that suggests creative chapter titles from narrative text.
 
 ## Problem
 
@@ -10,38 +10,76 @@ Authors often struggle to name chapters in a way that fits tone, genre, and even
 
 ## Approach
 
-We fine-tune a **BERT Encoder–Decoder** (`EncoderDecoderModel` with `google-bert/bert-base-uncased`) using Hugging Face `Seq2SeqTrainer`:
+We fine-tune **`google-t5/t5-small`** (encoder–decoder) with Hugging Face `Seq2SeqTrainer`:
 
 | Component | Role |
 |-----------|------|
-| **Encoder** | Reads instruction-tuned chapter text → content representation |
-| **Decoder** | Generates the title token-by-token (beam search at inference) |
+| **Encoder** | Reads chapter / story text → content representation |
+| **Decoder** | Generates a title token-by-token (sampling at inference) |
 
 **Instruction format**
 
 ```
-Input:  generate chapter title: <narrative text>
+Input:  generate title: <narrative text>
 Output: <title>
 ```
 
-At inference, beam search returns **multiple title candidates**.
+At inference, sampling returns **multiple title candidates**.
 
 ## Datasets
 
-All three sources are loaded and merged in `titleGenerator.ipynb`:
+Sources are loaded and merged in `titleGenerator_updated.ipynb`:
 
-| Source | Mapping | Approx. size |
-|--------|---------|--------------|
-| [CMU Book Summaries](https://huggingface.co/datasets/textminr/cmu-book-summaries) | plot summary → book title | ~16.6k |
-| [Novel Chapter / BookSum](https://github.com/manestay/novel-chapter-dataset) | chapter summary → section title | ~9.6k |
-| [SimpleStories](https://huggingface.co/datasets/SimpleStories/SimpleStories) | short story → theme | 20k cap |
+| Source | Mapping |
+|--------|---------|
+| [afoland/chapterized_PG](https://huggingface.co/datasets/afoland/chapterized_PG) | chapter text → chapter title |
+| [FareedKhan/1k_stories_100_genre](https://huggingface.co/datasets/FareedKhan/1k_stories_100_genre) | short story → title |
 
-Hybrid JSONL is written to `data/seq2seq_train_hybrid.jsonl` and `data/seq2seq_val_hybrid.jsonl` after the train/val split cell.
+## Genre classifier + instruction RAG
 
-## Safety
+Trained on Mike Russell’s Kaggle dataset
+[10,000 Books and Their Genres (standardized)](https://www.kaggle.com/datasets/michaelrussell4/10000-books-and-their-genres-standardized):
 
-- `better-profanity` + regex blocklist on training pairs (inlined in notebook)
-- Blocked-word logits processor during decoder generation
+| Source | Role |
+|--------|------|
+| Project Gutenberg | Full public-domain book text |
+| Goodreads | Community genre labels (multi-label, noisy at chapter level) |
+| Kaggle packaging | Listed as CC0 — still document dual provenance for your course |
+
+Pipeline (`genre_rag/kaggle_books.py`):
+
+1. Filter toward fiction books  
+2. Strip Gutenberg boilerplate  
+3. Split into chapters / windows (chapters **inherit** book genres — noisy)  
+4. Map Goodreads tags → **all matching** coarse genres (`config/genres.json`) — multi-label  
+5. **Book-level** train/test split (no chapter leakage)  
+6. Train TF-IDF + One-vs-Rest multi-label classifier → `models/genre-classifier/`
+
+Metrics to watch: **micro/macro/samples F1** (subset accuracy is strict exact-set match and will look low).
+
+```powershell
+.\.venv\Scripts\python.exe scripts\train_genre_classifier.py
+```
+
+First run downloads the Kaggle dataset via `kagglehub` (~1.3GB archive). Prepared chapter JSONL is cached under `data/genre_chapters/` (gitignored).
+
+The judge **stacks** one title-evaluation prompt per predicted genre (plus a global baseline) in confidence order. Tools: `classify_chapter_genre` and `retrieve_judge_instructions`.
+
+## Evaluation (LLM-as-a-Judge)
+
+ROUGE/BLEU are a poor fit for creative titles, so evaluation uses **NVIDIA NIM** (OpenAI-compatible API).
+
+Configure models in [`config/llm.json`](config/llm.json):
+
+| Role | Model |
+|------|-------|
+| Query refinement + synthesis + default judge | `meta/llama-3.1-8b-instruct` |
+| Field extraction (optional) | `nvidia/nemotron-3-nano-30b-a3b` |
+| Ambiguous rounds (optional) | `nvidia/nemotron-3-super-120b-a12b` |
+
+Set `NVIDIA_API_KEY` in `.env`. If the key is missing or `LLM_ENABLED=false`, judging falls back to **regex/rules** (no LLM).
+
+Each title is scored **1–5** on **relevance**, **creativity**, and **grammar**; `overall` is their mean. The judge must call the `record_title_quality` **tool** so arguments are valid JSON, then `jsonschema` re-validates locally. Reference titles are scored as a baseline. A notebook widget supports **human overrides** before exporting CSV under `data/llm_judge/`.
 
 ## Setup
 
@@ -52,23 +90,34 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-Create a `.env` file in the project root with `HF_TOKEN=your_huggingface_token` for dataset downloads.
+Create a `.env` file in the project root:
 
-`bert-base` needs **~6 GB+ VRAM** (batch size 1 + gradient accumulation). On a 4 GB GPU, set `cfg.ENCODER_MODEL` / `cfg.DECODER_MODEL` to `prajjwal1/bert-tiny` in the notebook Imports cell.
+```
+HF_TOKEN=your_huggingface_token
+NVIDIA_API_KEY=your_nvidia_nim_key
+LLM_ENABLED=true
+```
+
+`HF_TOKEN` is used for dataset downloads. `NVIDIA_API_KEY` powers the LLM judge (from [build.nvidia.com](https://build.nvidia.com/)). Set `LLM_ENABLED=false` to force the regex/rules fallback.
 
 ## Usage
 
-Open `titleGenerator.ipynb` in Jupyter or VS Code/Cursor and select **Run All**.
+Open `titleGenerator_updated.ipynb` in Jupyter or VS Code/Cursor.
 
-The notebook is self-contained: configuration, dataset loaders, preprocessing, training, evaluation, and safety filtering are all inlined. No separate Python scripts are required.
-
-Checkpoints are saved to `checkpoints/bert2bert-titles/best/`.
+1. Run training cells (or skip if `t5-title-generator-final/` is already present).
+2. Run the interactive demo cell to generate titles.
+3. Run the **LLM-as-a-Judge** cells to score held-out generations and optionally review with the human-supervision widget.
 
 ## Project layout
 
 | File | Purpose |
 |------|---------|
-| `titleGenerator.ipynb` | Full pipeline + report (Run All) |
+| `titleGenerator_updated.ipynb` | Full pipeline + demo + LLM judge |
+| `config/llm.json` | NVIDIA NIM models / judge settings |
+| `config/genres.json` | Coarse genre taxonomy + fine→coarse map |
+| `genre_rag/` | Genre classifier + instruction RAG tools |
+| `data/judge_instructions/` | Genre-specific judging instruction corpus |
+| `models/genre-classifier/` | Trained genre classifier artifact |
+| `t5-title-generator-final/` | Fine-tuned T5 checkpoint |
 | `requirements.txt` | Python dependencies |
-| `data/` | Hybrid train/val JSONL (generated; gitignored) |
-| `checkpoints/` | Fine-tuned model weights (gitignored) |
+| `data/llm_judge/` | Judge score CSV/JSON (generated) |
