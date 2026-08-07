@@ -21,7 +21,7 @@ We fine-tune **`google-t5/t5-small`** (encoder–decoder) with Hugging Face `Seq
 
 ```
 Input: <narrative text>
-Output: <title>
+Output: <titles>
 ```
 
 At inference, sampling returns **multiple title candidates**.
