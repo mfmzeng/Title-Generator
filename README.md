@@ -106,7 +106,8 @@ Open `complete_model_and_eval.ipynb` in Jupyter or VS Code/Cursor and run all ce
 
 | File | Purpose |
 |------|---------|
-| `titleGenerator_updated.ipynb` | Full pipeline |
+| `complete_model_and_eval.ipynb` | Full pipeline (training + eval) |
+| `titleGenerator_updated.ipynb` | Model training + small demo with UI |
 | `titleEvaluator.ipynb` | demo + LLM-as-a-judge |
 | `config/llm.json` | NVIDIA NIM models / judge settings |
 | `config/genres.json` | Coarse genre taxonomy + fine→coarse map |
