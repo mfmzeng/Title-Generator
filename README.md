@@ -103,10 +103,11 @@ LLM_ENABLED=true
 ## Usage
 
 Open `titleGenerator_updated.ipynb` in Jupyter or VS Code/Cursor.
+To run LLM-as-a-Judge, copy all the cells from titleEvaluator.ipyng and paste them IN ORDER after the last cell inside titleGenerator_updated.ipynb
 
 1. Run training cells (or skip if `t5-title-generator-final/` is already present).
 2. Run the interactive demo cell to generate titles.
-3. Run the **LLM-as-a-Judge** cells to score held-out generations and optionally review with the human-supervision widget.
+3. Run the pasted **LLM-as-a-Judge** cells to score held-out generations and optionally review with the human-supervision widget.
 
 ## Project layout
 
