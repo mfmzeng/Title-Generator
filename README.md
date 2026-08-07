@@ -20,7 +20,7 @@ We fine-tune **`google-t5/t5-small`** (encoder–decoder) with Hugging Face `Seq
 **Instruction format**
 
 ```
-Input:  generate title: <narrative text>
+Input: <narrative text>
 Output: <title>
 ```
 
