@@ -67,19 +67,17 @@ The judge **stacks** one title-evaluation prompt per predicted genre (plus a glo
 
 ## Evaluation (LLM-as-a-Judge)
 
-ROUGE/BLEU are a poor fit for creative titles, so evaluation uses **NVIDIA NIM** (OpenAI-compatible API).
-
-Configure models in [`config/llm.json`](config/llm.json):
+ROUGE/BLEU are a poor fit for creative titles, so evaluation uses an **LLM-as-a-judge agent** on **NVIDIA NIM** (OpenAI-compatible API). The judge pipeline lives in the main notebook, is configured for NIM models and tool-calling behavior, and is extended by the local **genre RAG** package (multi-label genre classification plus stacked genre-specific judging prompts).
 
 | Role | Model |
 |------|-------|
-| Query refinement + synthesis + default judge | `meta/llama-3.1-8b-instruct` |
+| Default judge + refine/synthesize | `meta/llama-3.1-8b-instruct` |
 | Field extraction (optional) | `nvidia/nemotron-3-nano-30b-a3b` |
 | Ambiguous rounds (optional) | `nvidia/nemotron-3-super-120b-a12b` |
 
 Set `NVIDIA_API_KEY` in `.env`. If the key is missing or `LLM_ENABLED=false`, judging falls back to **regex/rules** (no LLM).
 
-Each title is scored **1–5** on **relevance**, **creativity**, and **grammar**; `overall` is their mean. The judge must call the `record_title_quality` **tool** so arguments are valid JSON, then `jsonschema` re-validates locally. Reference titles are scored as a baseline. A notebook widget supports **human overrides** before exporting CSV under `data/llm_judge/`.
+Each title is scored **1–5** on **relevance**, **creativity**, and **grammar**; `overall` is their mean. The judge must call the `record_title_quality` **tool** so arguments are valid JSON, then `jsonschema` re-validates locally. Genre tools (`classify_chapter_genre`, `retrieve_judge_instructions`) inject stacked per-genre rubrics before scoring. Reference titles are scored as a baseline. A notebook widget supports **human overrides** before exporting scores.
 
 ## Setup
 
