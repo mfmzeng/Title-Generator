@@ -20,8 +20,8 @@ We fine-tune **`google-t5/t5-small`** (encoder–decoder) with Hugging Face `Seq
 **Instruction format**
 
 ```
-Input:  generate title: <narrative text>
-Output: <title>
+Input: <narrative text>
+Output: <titles>
 ```
 
 At inference, sampling returns **multiple title candidates**.
@@ -100,18 +100,15 @@ LLM_ENABLED=true
 
 ## Usage
 
-Open `titleGenerator_updated.ipynb` in Jupyter or VS Code/Cursor.
-To run LLM-as-a-Judge, copy all the cells from titleEvaluator.ipyng and paste them IN ORDER after the last cell inside titleGenerator_updated.ipynb
-
-1. Run training cells (or skip if `t5-title-generator-final/` is already present).
-2. Run the interactive demo cell to generate titles.
-3. Run the pasted **LLM-as-a-Judge** cells to score held-out generations and optionally review with the human-supervision widget.
+Open `complete_model_and_eval.ipynb` in Jupyter or VS Code/Cursor and run all cells. If you wish to skip model training, you can immediately run cell 7 and onwards. 
 
 ## Project layout
 
 | File | Purpose |
 |------|---------|
-| `titleGenerator_updated.ipynb` | Full pipeline + demo + LLM judge |
+| `complete_model_and_eval.ipynb` | Full pipeline (training + eval) |
+| `titleGenerator_updated.ipynb` | Model training + small demo with UI |
+| `titleEvaluator.ipynb` | demo + LLM-as-a-judge |
 | `config/llm.json` | NVIDIA NIM models / judge settings |
 | `config/genres.json` | Coarse genre taxonomy + fine→coarse map |
 | `genre_rag/` | Genre classifier + instruction RAG tools |
