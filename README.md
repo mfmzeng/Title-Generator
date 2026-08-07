@@ -111,7 +111,8 @@ To run LLM-as-a-Judge, copy all the cells from titleEvaluator.ipyng and paste th
 
 | File | Purpose |
 |------|---------|
-| `titleGenerator_updated.ipynb` | Full pipeline + demo + LLM judge |
+| `titleGenerator_updated.ipynb` | Full pipeline |
+| `titleEvaluator.ipynb` | demo + LLM-as-a-judge |
 | `config/llm.json` | NVIDIA NIM models / judge settings |
 | `config/genres.json` | Coarse genre taxonomy + fine→coarse map |
 | `genre_rag/` | Genre classifier + instruction RAG tools |
